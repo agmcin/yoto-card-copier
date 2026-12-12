@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ff5a1f">
+<title>Card copier</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f0,#1a1210);--ink:light-dark(#2a1a12,#fbeee6);--card:light-dark(#fff,#2a1d18);--accent:#ff5a1f;--accent2:#1f7aff;--ok:#12a150;--bad:#d92d20;--muted:light-dark(#7a6458,#bba293)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:28px;line-height:1.1;margin:4px 0 0}
+p{margin:0}
+.sub{color:var(--muted);font-size:15px}
+button{font:inherit;border:0;border-radius:22px;cursor:pointer;width:100%;min-height:96px;padding:16px 20px;color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;gap:16px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button small{display:block;font-size:15px;font-weight:500;opacity:.9}
+button svg{flex:none;width:44px;height:44px}
+#read{background:var(--accent)}
+#write{background:var(--accent2)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.box{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#status{font-size:20px;font-weight:600;min-height:3em;display:flex;align-items:center;gap:12px}
+#status.wait::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--muted);border-top-color:transparent;animation:spin 1s linear infinite}
+#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#status.wait::before{animation:none}}
+#saved{font-size:15px;color:var(--muted)}
+#saved b{color:var(--ink);overflow-wrap:anywhere;font-weight:600}
+.cancel{background:none;color:var(--muted);min-height:44px;font-size:16px;box-shadow:none;justify-content:center;text-decoration:underline}
+details{font-size:15px;color:var(--muted)}
+summary{cursor:pointer;min-height:44px;padding:10px 0;text-decoration:underline}
+details input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--muted);background:var(--card);color:var(--ink);margin:8px 0}
+details .small{min-height:48px;font-size:17px;justify-content:center;background:var(--muted)}
+ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}
+#nosupport{display:none;background:var(--bad);color:#fff;border-radius:18px;padding:16px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Card copier</h1>
+    <p class="sub">Copy a Make Your Own card onto a blank NFC card.</p>
+  </div>
+
+  <div id="nosupport">This phone or browser can't use NFC from a web page. Open this page in Chrome on an Android phone, and make sure NFC is on in Settings.</div>
+
+  <button id="read">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7a4 4 0 0 1 0 6M12 5a7 7 0 0 1 0 10"/></svg>
+    <span>1. Read card<small>Tap your linked Yoto card</small></span>
+  </button>
+
+  <button id="write" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg>
+    <span>2. Write to blank card<small>Do as many blanks as you like</small></span>
+  </button>
+
+  <div class="box">
+    <div id="status" role="status" aria-live="polite">Tap “Read card” to start.</div>
+    <button class="cancel" id="cancel" hidden>Cancel</button>
+    <p id="saved"></p>
+  </div>
+
+  <details>
+    <summary>Type a card link instead</summary>
+    <input id="manual" type="url" inputmode="url" placeholder="https://yoto.io/..." autocomplete="off">
+    <button class="small" id="useManual">Use this link</button>
+  </details>
+
+  <details>
+    <summary>How it works</summary>
+    <ol>
+      <li>In the Yoto app, link your playlist to an official Make Your Own card.</li>
+      <li>Tap <b>Read card</b>, then hold that card to the back of the phone.</li>
+      <li>Tap <b>Write to blank card</b>, then hold a blank card to the phone. Repeat for more blanks.</li>
+      <li>On the player, play the card once with Wi‑Fi on so the audio downloads. Copies play the same playlist as the original.</li>
+    </ol>
+  </details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const readBtn = $('read'), writeBtn = $('write'), statusEl = $('status'), savedEl = $('saved'), cancelBtn = $('cancel');
+const KEY = 'cardCopier.saved';
+let saved = null, ctrl = null;
+
+const say = (msg, kind = '') => { statusEl.textContent = msg; statusEl.className = kind; };
+const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf.buffer || buf, buf.byteOffset || 0, buf.byteLength)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const dec = (dv, enc = 'utf-8') => new TextDecoder(enc).decode(dv);
+
+// Turn a read NDEF record into plain JSON we can store and write back later.
+function pack(r) {
+  const o = { recordType: r.recordType };
+  if (r.mediaType) o.mediaType = r.mediaType;
+  if (r.id) o.id = r.id;
+  if (r.lang) o.lang = r.lang;
+  if (r.encoding) o.encoding = r.encoding;
+  if (r.recordType === 'smart-poster') {
+    o.records = (r.toRecords() || []).map(pack);
+  } else if (r.data) {
+    o.data = b64(r.data);
+  }
+  return o;
+}
+
+// Turn stored JSON back into something NDEFReader.write() accepts.
+function unpack(o) {
+  const r = { recordType: o.recordType };
+  if (o.id) r.id = o.id;
+  if (o.recordType === 'empty') return r;
+  if (o.recordType === 'smart-poster') { r.data = { records: o.records.map(unpack) }; return r; }
+  const bytes = o.data ? unb64(o.data) : new Uint8Array();
+  if (o.recordType === 'url' || o.recordType === 'absolute-url') r.data = dec(bytes);
+  else if (o.recordType === 'text') { r.data = dec(bytes, o.encoding || 'utf-8'); if (o.lang) r.lang = o.lang; }
+  else { r.data = bytes; if (o.mediaType) r.mediaType = o.mediaType; }
+  return r;
+}
+
+function mainLink(records) {
+  for (const o of records) {
+    if (o.recordType === 'url' || o.recordType === 'absolute-url') return dec(unb64(o.data || ''));
+    if (o.recordType === 'smart-poster') { const l = mainLink(o.records || []); if (l) return l; }
+  }
+  return '';
+}
+
+function show() {
+  writeBtn.disabled = !saved;
+  if (!saved) { savedEl.textContent = ''; return; }
+  const link = mainLink(saved.records);
+  savedEl.innerHTML = '';
+  savedEl.append('Ready to copy: ');
+  const b = document.createElement('b');
+  b.textContent = link || `${saved.records.length} record(s)`;
+  savedEl.append(b);
+}
+
+function store(records) {
+  saved = { records, at: Date.now() };
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  show();
+}
+
+function busy(on) {
+  readBtn.disabled = on;
+  writeBtn.disabled = on || !saved;
+  cancelBtn.hidden = !on;
+}
+
+function stop() { if (ctrl) { ctrl.abort(); ctrl = null; } busy(false); }
+
+function niceError(e) {
+  if (!e) return 'Something went wrong. Try again.';
+  if (e.name === 'NotAllowedError') return 'NFC permission was blocked. Allow NFC for this site in Chrome (lock icon → Permissions), then try again.';
+  if (e.name === 'NotSupportedError') return 'NFC is off or not available. Turn on NFC in your phone settings.';
+  if (e.name === 'AbortError') return 'Cancelled.';
+  if (e.name === 'NetworkError') return 'Lost the card. Hold it still against the phone and try again.';
+  return 'Could not do that: ' + (e.message || e.name);
+}
+
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.records) && s.records.length) saved = s; } catch (e) {}
+show();
+if (saved) say('Card saved. Tap “Write to blank card”.');
+
+if (!('NDEFReader' in window)) {
+  $('nosupport').style.display = 'block';
+  readBtn.disabled = writeBtn.disabled = true;
+  say('NFC is not available here.', 'bad');
+}
+
+cancelBtn.onclick = () => { stop(); say('Cancelled.'); };
+
+readBtn.onclick = async () => {
+  stop();
+  ctrl = new AbortController();
+  const signal = ctrl.signal;
+  busy(true);
+  say('Hold your Yoto card to the back of the phone…', 'wait');
+  try {
+    const reader = new NDEFReader();
+    reader.onreadingerror = () => say('Could not read that card. Hold it still and try again.', 'wait');
+    reader.onreading = ev => {
+      const records = ev.message.records.map(pack);
+      stop();
+      if (!records.length || records.every(r => r.recordType === 'empty')) {
+        say('That card is blank. Tap your linked Yoto card instead.', 'bad');
+        vibrate([80, 60, 80]);
+        return;
+      }
+      store(records);
+      const link = mainLink(records);
+      vibrate(120);
+      if (link && !/yoto/i.test(link)) say('Read it, but it doesn’t look like a Yoto card. You can still copy it.', 'ok');
+      else say('Got it! Now tap “Write to blank card”.', 'ok');
+    };
+    await reader.scan({ signal });
+  } catch (e) {
+    stop();
+    say(niceError(e), 'bad');
+  }
+};
+
+writeBtn.onclick = async () => {
+  if (!saved) return;
+  stop();
+  ctrl = new AbortController();
+  const signal = ctrl.signal;
+  busy(true);
+  say('Hold a blank card to the back of the phone…', 'wait');
+  try {
+    const writer = new NDEFReader();
+    await writer.write({ records: saved.records.map(unpack) }, { overwrite: true, signal });
+    stop();
+    vibrate([120, 80, 120]);
+    say('Done! That card is a copy. Tap Write again for another blank.', 'ok');
+  } catch (e) {
+    stop();
+    say(niceError(e), 'bad');
+  }
+};
+
+$('useManual').onclick = () => {
+  const v = $('manual').value.trim();
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); } catch (e) { say('That doesn’t look like a link.', 'bad'); return; }
+  store([{ recordType: 'url', data: b64(new TextEncoder().encode(u.href)) }]);
+  say('Link saved. Tap “Write to blank card”.', 'ok');
+};
+}
+</script>
+</body>
+</html>
