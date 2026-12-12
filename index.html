@@ -142,6 +142,11 @@ function show() {
   const b = document.createElement('b');
   b.textContent = link || `${saved.records.length} record(s)`;
   savedEl.append(b);
+  const kinds = saved.records.map(r => r.recordType + (r.data ? ` ${unb64(r.data).length}B` : ''));
+  const d = document.createElement('div');
+  d.textContent = `On the card: ${kinds.join(', ')}`;
+  d.style.fontSize = '13px';
+  savedEl.append(d);
 }
 
 function store(records) {
@@ -187,12 +192,12 @@ readBtn.onclick = async () => {
   say('Hold your Yoto card to the back of the phone…', 'wait');
   try {
     const reader = new NDEFReader();
-    reader.onreadingerror = () => say('Could not read that card. Hold it still and try again.', 'wait');
+    reader.onreadingerror = () => say('Couldn’t read that card. Hold it still. If it’s a blank, it may be a type phones can’t write (cards marked NTAG213/215 work).', 'wait');
     reader.onreading = ev => {
       const records = ev.message.records.map(pack);
       stop();
       if (!records.length || records.every(r => r.recordType === 'empty')) {
-        say('That card is blank. Tap your linked Yoto card instead.', 'bad');
+        say('That card is blank and readable, so it should take a copy. (Your saved card is still kept.)', 'ok');
         vibrate([80, 60, 80]);
         return;
       }
@@ -218,13 +223,16 @@ writeBtn.onclick = async () => {
   say('Hold a blank card to the back of the phone…', 'wait');
   try {
     const writer = new NDEFReader();
-    await writer.write({ records: saved.records.map(unpack) }, { overwrite: true, signal });
+    const link = mainLink(saved.records);
+    const records = link ? [{ recordType: 'url', data: link }] : saved.records.map(unpack);
+    await writer.write({ records }, { overwrite: true, signal });
     stop();
     vibrate([120, 80, 120]);
     say('Done! That card is a copy. Tap Write again for another blank.', 'ok');
   } catch (e) {
     stop();
-    say(niceError(e), 'bad');
+    if (e && e.name === 'NetworkError') say('Couldn’t write to that card. Hold it flat on the middle of the phone’s back for 2–3 seconds and try again. If it keeps failing, tap “Read card” with the blank to check it.', 'bad');
+    else say(niceError(e), 'bad');
   }
 };
 
