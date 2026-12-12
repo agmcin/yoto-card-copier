@@ -38,6 +38,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;text-decoration:underline}
 details input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--muted);background:var(--card);color:var(--ink);margin:8px 0}
 details .small{min-height:48px;font-size:17px;justify-content:center;background:var(--muted)}
 ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}
+.app{display:block;background:var(--card);color:var(--ink);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #nosupport{display:none;background:var(--bad);color:#fff;border-radius:18px;padding:16px;font-weight:600}
 </style>
 </head>
@@ -47,6 +48,8 @@ ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}
     <h1>Card copier</h1>
     <p class="sub">Copy a Make Your Own card onto a blank NFC card.</p>
   </div>
+
+  <a class="app" href="https://github.com/agmcin/yoto-card-copier/releases/download/app/card-copier.apk">Get the app version (20 KB). It also formats brand-new blank cards.</a>
 
   <div id="nosupport">This phone or browser can't use NFC from a web page. Open this page in Chrome on an Android phone, and make sure NFC is on in Settings.</div>
 
@@ -78,7 +81,7 @@ ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}
       <li>In the Yoto app, link your playlist to an official Make Your Own card.</li>
       <li>Tap <b>Read card</b>, then hold that card to the back of the phone.</li>
       <li>Tap <b>Write to blank card</b>, then hold a blank card to the phone. Repeat for more blanks.</li>
-      <li>Some blank cards (Mifare Ultralight) come unformatted and need a one-time format with an app like NXP TagWriter or NFC Tools before this page can write them. Cards sold as NTAG213/215 are usually ready to go.</li>
+      <li>Some blank cards (Mifare Ultralight) come unformatted and need a one-time format before this page can write them. The app version at the top of this page does it automatically. Cards sold as NTAG213/215 are usually ready to go.</li>
       <li>On the player, play the card once with Wi‑Fi on so the audio downloads. Copies play the same playlist as the original.</li>
     </ol>
   </details>
@@ -232,7 +235,7 @@ writeBtn.onclick = async () => {
     say('Done! That card is a copy. Tap Write again for another blank.', 'ok');
   } catch (e) {
     stop();
-    if (e && e.name === 'NetworkError') say('Couldn’t write to that card. Hold it flat on the middle of the phone’s back for 2–3 seconds and try again. If it keeps failing, the blank may need a one-time format first (Mifare Ultralight cards often do): see “How it works”.', 'bad');
+    if (e && e.name === 'NetworkError') say('Couldn’t write to that card. Hold it flat on the middle of the phone’s back for 2–3 seconds and try again. If it keeps failing, the blank probably needs formatting first. The app version (link at the top) does that automatically.', 'bad');
     else say(niceError(e), 'bad');
   }
 };
