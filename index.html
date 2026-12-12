@@ -78,6 +78,7 @@ ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}
       <li>In the Yoto app, link your playlist to an official Make Your Own card.</li>
       <li>Tap <b>Read card</b>, then hold that card to the back of the phone.</li>
       <li>Tap <b>Write to blank card</b>, then hold a blank card to the phone. Repeat for more blanks.</li>
+      <li>Some blank cards (Mifare Ultralight) come unformatted and need a one-time format with an app like NXP TagWriter or NFC Tools before this page can write them. Cards sold as NTAG213/215 are usually ready to go.</li>
       <li>On the player, play the card once with Wi‑Fi on so the audio downloads. Copies play the same playlist as the original.</li>
     </ol>
   </details>
@@ -231,7 +232,7 @@ writeBtn.onclick = async () => {
     say('Done! That card is a copy. Tap Write again for another blank.', 'ok');
   } catch (e) {
     stop();
-    if (e && e.name === 'NetworkError') say('Couldn’t write to that card. Hold it flat on the middle of the phone’s back for 2–3 seconds and try again. If it keeps failing, tap “Read card” with the blank to check it.', 'bad');
+    if (e && e.name === 'NetworkError') say('Couldn’t write to that card. Hold it flat on the middle of the phone’s back for 2–3 seconds and try again. If it keeps failing, the blank may need a one-time format first (Mifare Ultralight cards often do): see “How it works”.', 'bad');
     else say(niceError(e), 'bad');
   }
 };
